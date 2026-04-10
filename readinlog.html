@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Readin | Where your next story finds you</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400..900;1,400..900&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        .font-serif { font-family: 'Playfair Display', serif; }
+        .custom-scrollbar::-webkit-scrollbar { width: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #e5e7eb; border-radius: 10px; }
+        .dark .custom-scrollbar::-webkit-scrollbar-thumb { background: #374151; }
+        
+        body { transition: background-color 0.5s, color 0.5s; }
+        
+        .mode-sepia { background-color: #f4ecd8 !important; color: #5b4636 !important; }
+        .mode-sepia nav, .mode-sepia footer { background-color: #fcf5e5 !important; border-color: #e3d5b8 !important; }
+        .mode-sepia .bg-white, .mode-sepia .bg-stone-50 { background-color: #fcf5e5 !important; }
+        .mode-sepia .border-stone-100 { border-color: #e3d5b8 !important; }
+
+        .modal-overlay {
+            background-color: rgba(12, 10, 9, 0.8);
+            backdrop-filter: blur(8px);
+        }
+
+        .chat-bubble-ai {
+            background: #ffffff;
+            border: 1px solid #e5e7eb;
+            border-bottom-left-radius: 2px;
+        }
+        .dark .chat-bubble-ai {
+            background: #1c1917;
+            border-color: #292524;
+        }
+        
+        #login-screen {
+            background: radial-gradient(circle at top right, #ecfdf5, #f8fafc);
+            transition: opacity 0.5s ease-out, visibility 0.5s;
+        }
+        .dark #login-screen {
+            background: radial-gradient(circle at top right, #064e3b, #0c0a09);
+        }
+    </style>
+</head>
+<body class="bg-stone-50 text-stone-900 min-h-screen" id="body-root">
+
+    <!-- --- Auth Screen --- -->
+    <div id="login-screen" class="fixed inset-0 z-[200] flex items-center justify-center p-4">
+        <div class="max-w-md w-full bg-white dark:bg-stone-900 rounded-[2.5rem] p-10 shadow-2xl text-center border border-stone-100 dark:border-stone-800">
+            <div class="mb-8">
+                <img src="https://i.postimg.cc/mg4xJLS4/readin-logo.png" alt="Readin Logo" class="w-24 h-24 mx-auto object-contain rounded-2xl mb-4" onerror="this.style.display='none'">
+                <h1 class="text-4xl font-serif font-bold text-emerald-900 dark:text-white mb-2">Readin</h1>
+                <p class="text-stone-500 italic text-sm">"Where your next story finds you."</p>
+            </div>
+
+            <div class="space-y-4">
+                <button onclick="guestSignIn()" id="enter-btn" class="w-full py-4 bg-emerald-700 text-white rounded-2xl flex items-center justify-center gap-3 font-bold hover:bg-emerald-800 transition-all shadow-lg active:scale-95">
+                    <i data-lucide="book-open" class="w-5 h-5"></i>
+                    <span>Enter Readin</span>
+                </button>
+                <p class="text-stone-400 text-xs font-medium">No account required to explore.</p>
+            </div>
+
+            <p class="mt-10 text-[10px] text-stone-400 uppercase tracking-widest leading-relaxed">
+                By entering you agree to our <br> Terms of Knowledge & Privacy Policy.
+            </p>
+        </div>
+    </div>
+
+    <!-- --- Main App Content --- -->
+    <div id="app" class="hidden opacity-0 transition-opacity duration-700">
+        <nav class="sticky top-0 z-40 bg-white/80 dark:bg-stone-950/80 backdrop-blur-md border-b border-stone-200 dark:border-stone-800 transition-colors">
+            <div class="max-w-7xl mx-auto px-4 h-20 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <img src="https://i.postimg.cc/mg4xJLS4/readin-logo.png" alt="Readin" class="w-12 h-12 object-contain rounded-lg" onerror="this.style.display='none'">
+                    <div class="flex flex-col">
+                        <span class="text-2xl font-serif font-bold leading-none dark:text-white">Readin</span>
+                        <span class="text-[10px] uppercase tracking-[0.2em] font-medium text-stone-500 mt-1 font-serif">Next story finds you</span>
+                    </div>
+                </div>
+
+                <div class="hidden md:flex flex-1 max-w-md mx-8 relative">
+                    <i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-stone-400"></i>
+                    <input type="text" id="search-input" placeholder="Search title or author..." class="w-full pl-10 pr-4 py-2 border-none rounded-full text-sm focus:ring-2 focus:ring-emerald-500 transition-all bg-stone-100 dark:bg-stone-900 dark:text-white outline-none">
+                </div>
+
+                <div class="flex items-center gap-2 md:gap-4">
+                    <div class="hidden sm:flex items-center gap-2 px-3 py-1.5 bg-orange-50 dark:bg-orange-950/30 rounded-full border border-orange-100 dark:border-orange-800">
+                        <i data-lucide="flame" class="w-4 h-4 text-orange-600"></i>
+                        <span class="text-xs font-bold text-orange-800 dark:text-orange-400" id="streak-display">2 Day Streak</span>
+                    </div>
+                    <button onclick="cycleReadingMode()" class="p-2 rounded-full hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors">
+                        <i data-lucide="sun" id="theme-icon" class="w-5 h-5 dark:text-white"></i>
+                    </button>
+                    <button onclick="openCart()" class="relative p-2 hover:bg-emerald-100 rounded-full">
+                        <i data-lucide="shopping-bag" class="w-6 h-6 group-hover:text-emerald-600 dark:text-white"></i>
+                        <span id="cart-count" class="hidden absolute -top-1 -right-1 bg-emerald-700 text-white text-[10px] w-5 h-5 rounded-full flex items-center justify-center font-bold">0</span>
+                    </button>
+                    <button onclick="openProfileModal()" class="w-10 h-10 rounded-full bg-emerald-100 dark:bg-stone-800 flex items-center justify-center border-2 border-emerald-500 shadow-sm overflow-hidden">
+                        <i data-lucide="user" class="w-5 h-5 text-emerald-700" id="nav-user-icon"></i>
+                    </button>
+                </div>
+            </div>
+        </nav>
+
+        <main class="max-w-7xl mx-auto px-4 py-8">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-12">
+                <div class="lg:col-span-2">
+                    <div id="personality-banner" class="bg-gradient-to-r from-emerald-800 to-emerald-600 rounded-3xl p-8 text-white flex flex-col md:flex-row items-center justify-between gap-6 shadow-xl h-full transition-all">
+                        <div>
+                            <h2 class="text-3xl font-serif font-bold mb-2">Discovery Quiz</h2>
+                            <p class="text-emerald-50 opacity-90 italic">Find the perfect story for your mindset.</p>
+                        </div>
+                        <button onclick="openQuiz()" class="bg-white text-emerald-800 px-10 py-4 rounded-2xl font-bold hover:scale-105 transition-transform shadow-lg">Start Scan</button>
+                    </div>
+
+                    <div id="user-profile-badge" class="hidden bg-white dark:bg-stone-900 rounded-3xl p-8 border border-stone-200 dark:border-stone-800 flex items-center justify-between shadow-sm h-full cursor-pointer hover:border-emerald-500 transition-all" onclick="openProfileModal()">
+                        <div class="flex items-center gap-6">
+                            <div class="w-20 h-20 bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 rounded-full flex items-center justify-center text-4xl overflow-hidden shadow-inner" id="profile-icon">🧠</div>
+                            <div>
+                                <p class="text-xs uppercase font-bold tracking-widest text-emerald-700 mb-1">Active Reader Profile</p>
+                                <h3 class="text-3xl font-serif font-bold dark:text-white" id="profile-name">The Researcher</h3>
+                                <p class="text-sm text-stone-500 mt-1">Guest Member</p>
+                            </div>
+                        </div>
+                        <div class="text-stone-300"><i data-lucide="chevron-right" class="w-8 h-8"></i></div>
+                    </div>
+                </div>
+
+                <div class="bg-white dark:bg-stone-900 rounded-3xl p-8 border border-stone-100 dark:border-stone-800 shadow-sm flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between mb-6">
+                            <h3 class="font-bold text-lg dark:text-white text-emerald-700 font-serif">Focus Hub</h3>
+                            <div id="music-indicator" class="hidden flex items-center gap-2 text-emerald-600 animate-pulse">
+                                <i data-lucide="music" class="w-4 h-4"></i>
+                                <span class="text-[10px] font-black uppercase tracking-tighter">Active</span>
+                            </div>
+                        </div>
+                        <div class="space-y-4">
+                            <button id="music-btn" onclick="toggleFocusMusic()" class="w-full py-4 bg-emerald-700 text-white rounded-2xl font-bold flex items-center justify-center gap-3 hover:bg-emerald-800 transition-all shadow-lg">
+                                <i data-lucide="play" id="music-icon"></i>
+                                <span id="music-text">Play Focus Tune</span>
+                            </button>
+                            <p class="text-center text-[10px] text-stone-400 uppercase font-bold tracking-widest italic font-serif">Soft Meditative Ambient</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <section class="mb-12">
+                <div class="flex items-center gap-2 mb-6">
+                    <i data-lucide="sparkles" class="w-5 h-5 text-emerald-500"></i>
+                    <h2 class="text-xl font-serif font-bold dark:text-white">Discover by Mood</h2>
+                </div>
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4" id="mood-filters"></div>
+            </section>
+
+            <section class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8" id="book-grid"></section>
+        </main>
+
+        <footer class="border-t border-stone-200 dark:border-stone-800 py-16 mt-20 bg-white dark:bg-stone-950">
+            <div class="max-w-7xl mx-auto px-4 text-center">
+                <img src="readin logo.jpg" alt="Readin Logo" class="w-16 h-16 mx-auto mb-4 grayscale opacity-50" onerror="this.style.display='none'">
+                <h2 class="text-3xl font-serif font-bold text-emerald-900 dark:text-white">Readin</h2>
+                <p class="text-stone-500 italic mt-2 font-serif text-sm">"Where your next story finds you."</p>
+            </div>
+        </footer>
+    </div>
+
+    <!-- Modals -->
+
+    <!-- Profile Modal -->
+    <div id="profile-modal" class="hidden fixed inset-0 z-[250] flex items-center justify-center p-4 bg-stone-950/90 backdrop-blur-xl">
+        <div class="bg-white dark:bg-stone-900 rounded-[2.5rem] p-8 max-w-xl w-full shadow-2xl relative border border-stone-100 dark:border-stone-800">
+            <button onclick="closeProfileModal()" class="absolute top-6 right-6 text-stone-400 hover:text-white transition-colors">
+                <i data-lucide="x"></i>
+            </button>
+            
+            <div class="text-center mb-8">
+                <div class="w-28 h-28 mx-auto bg-emerald-100 dark:bg-emerald-900 rounded-full flex items-center justify-center text-5xl overflow-hidden mb-4 border-4 border-white shadow-lg" id="modal-photo-large">🧠</div>
+                <h2 class="text-3xl font-serif font-bold dark:text-white" id="modal-user-name">Guest Reader</h2>
+                <p class="text-emerald-600 font-bold uppercase text-xs tracking-widest mt-1">Readin Enthusiast</p>
+            </div>
+
+            <div class="grid grid-cols-2 gap-4 mb-8">
+                <div class="bg-stone-50 dark:bg-stone-800 p-4 rounded-2xl text-center">
+                    <p class="text-[10px] uppercase font-bold text-stone-400 mb-1">XP Points</p>
+                    <p class="text-2xl font-black text-emerald-700">1,250</p>
+                </div>
+                <div class="bg-stone-50 dark:bg-stone-800 p-4 rounded-2xl text-center">
+                    <p class="text-[10px] uppercase font-bold text-stone-400 mb-1">Streak</p>
+                    <p class="text-2xl font-black text-orange-600" id="modal-streak-count">2 Days</p>
+                </div>
+            </div>
+
+            <button onclick="location.reload()" class="w-full py-4 bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300 rounded-2xl font-bold hover:bg-rose-50 hover:text-rose-600 transition-all flex items-center justify-center gap-2">
+                <i data-lucide="log-out" class="w-4 h-4"></i> Sign Out
+            </button>
+        </div>
+    </div>
+
+    <!-- Smart View Modal -->
+    <div id="smart-view-modal" class="hidden fixed inset-0 z-[60] flex items-center justify-center p-4">
+        <div class="absolute inset-0 modal-overlay" onclick="closeSmartView()"></div>
+        <div class="relative w-full max-w-6xl max-h-[90vh] overflow-hidden flex flex-col md:flex-row rounded-3xl shadow-2xl bg-white dark:bg-stone-900 border border-stone-800">
+            <!-- Info Side -->
+            <div class="w-full md:w-1/2 p-10 overflow-y-auto custom-scrollbar">
+                <div class="flex gap-8 mb-10">
+                    <img id="modal-cover" src="" class="w-40 h-56 object-cover rounded-2xl shadow-xl border border-stone-100 dark:border-stone-800" alt="">
+                    <div class="flex-1">
+                        <h2 id="modal-title" class="text-3xl font-serif font-black mb-1 dark:text-white leading-tight"></h2>
+                        <p id="modal-author" class="text-stone-500 mb-6 text-lg"></p>
+                        <div class="flex flex-col gap-2">
+                            <button onclick="handlePurchase('online')" class="w-full py-3 bg-emerald-700 text-white rounded-xl text-sm font-bold flex items-center justify-center gap-2 hover:bg-emerald-800 transition-all">
+                                <i data-lucide="truck" class="w-4 h-4"></i> Buy Online
+                            </button>
+                            <button onclick="handlePurchase('offline')" class="w-full py-3 border-2 border-emerald-700 text-emerald-700 dark:text-emerald-400 rounded-xl text-sm font-bold flex items-center justify-center gap-2 hover:bg-emerald-50 transition-all">
+                                <i data-lucide="shopping-bag" class="w-4 h-4"></i> Reserve Offline
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <div class="space-y-6">
+                    <div class="p-6 bg-emerald-50 dark:bg-emerald-950/20 rounded-2xl border border-emerald-100 dark:border-emerald-800">
+                        <h4 class="font-bold text-xs uppercase tracking-widest text-emerald-800 dark:text-emerald-400 mb-3 flex items-center gap-2">
+                            <i data-lucide="align-left" class="w-4 h-4"></i> Short Summary
+                        </h4>
+                        <p id="modal-summary" class="text-sm italic leading-relaxed dark:text-stone-300"></p>
+                    </div>
+                    <ul id="modal-actions" class="space-y-3"></ul>
+                </div>
+            </div>
+            <!-- Chat Side -->
+            <div class="w-full md:w-1/2 flex flex-col bg-stone-50 dark:bg-stone-950 border-l border-stone-200 dark:border-stone-800">
+                <div class="p-5 border-b dark:border-stone-800 flex justify-between items-center">
+                    <div class="flex items-center gap-2 font-serif">
+                        <div class="w-2 h-2 bg-emerald-500 rounded-full animate-pulse"></div>
+                        <span class="font-bold text-sm dark:text-white">AI Book Expert</span>
+                    </div>
+                    <button onclick="closeSmartView()" class="p-2 rounded-full hover:bg-stone-200 dark:hover:bg-stone-800 transition-colors">
+                        <i data-lucide="x" class="w-5 h-5 dark:text-white"></i>
+                    </button>
+                </div>
+                <div id="chat-messages" class="flex-1 overflow-y-auto p-6 space-y-4 custom-scrollbar"></div>
+                <form id="chat-form" class="p-6 bg-white dark:bg-stone-900 border-t dark:border-stone-800 flex gap-2">
+                    <input type="text" id="chat-input" placeholder="Ask about plot or themes..." class="flex-1 bg-stone-100 dark:bg-stone-800 rounded-xl px-4 py-3 text-sm dark:text-white outline-none focus:ring-2 focus:ring-emerald-500">
+                    <button type="submit" class="p-3 bg-emerald-700 text-white rounded-xl hover:bg-emerald-800 transition-colors shadow-md">
+                        <i data-lucide="send" class="w-5 h-5"></i>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Discovery Quiz Modal -->
+    <div id="quiz-modal" class="hidden fixed inset-0 z-[110] flex items-center justify-center p-4 bg-stone-950/95 backdrop-blur-xl">
+        <div class="bg-white dark:bg-stone-900 rounded-3xl p-8 max-w-lg w-full text-center space-y-6">
+            <h2 class="text-3xl font-serif font-black text-stone-900 dark:text-white">Reading Soul Scan</h2>
+            <div class="grid grid-cols-1 gap-4">
+                <button onclick="setPersonality('Researcher', '🧠')" class="p-5 border-2 border-stone-100 dark:border-stone-800 hover:border-emerald-50 rounded-2xl text-left font-bold dark:text-white flex items-center gap-4 group">
+                    <span class="text-2xl group-hover:scale-110 transition-transform">🧠</span> Mastery & Growth
+                </button>
+                <button onclick="setPersonality('Explorer', '🧭')" class="p-5 border-2 border-stone-100 dark:border-stone-800 hover:border-emerald-50 rounded-2xl text-left font-bold dark:text-white flex items-center gap-4 group">
+                    <span class="text-2xl group-hover:scale-110 transition-transform">🧭</span> Fiction & Worlds
+                </button>
+                <button onclick="setPersonality('Optimizer', '⚡')" class="p-5 border-2 border-stone-100 dark:border-stone-800 hover:border-emerald-50 rounded-2xl text-left font-bold dark:text-white flex items-center gap-4 group">
+                    <span class="text-2xl group-hover:scale-110 transition-transform">⚡</span> Systems & Habits
+                </button>
+            </div>
+            <button onclick="closeQuiz()" class="text-stone-400 text-sm hover:text-emerald-600 transition-colors font-medium">Cancel</button>
+        </div>
+    </div>
+
+    <!-- Knowledge Quiz Modal -->
+    <div id="book-quiz-modal" class="hidden fixed inset-0 z-[110] flex items-center justify-center p-4 bg-stone-950/80 backdrop-blur-md">
+        <div class="relative bg-white dark:bg-stone-900 rounded-3xl p-10 max-w-xl w-full shadow-2xl">
+            <div id="quiz-content" class="space-y-6">
+                <div class="flex justify-between items-center">
+                    <span class="bg-emerald-100 text-emerald-700 text-[10px] px-3 py-1 rounded-full font-bold uppercase tracking-widest font-serif">Challenge</span>
+                    <span class="text-xs font-bold text-stone-400" id="quiz-step">1/5</span>
+                </div>
+                <h3 class="text-xl font-bold dark:text-white leading-snug" id="quiz-question"></h3>
+                <div class="grid grid-cols-1 gap-3" id="quiz-options"></div>
+            </div>
+            <div id="quiz-result" class="hidden text-center py-10">
+                <div class="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto mb-6"><i data-lucide="award"></i></div>
+                <h3 class="text-2xl font-serif font-bold dark:text-white mb-2">Knowledge Mastered!</h3>
+                <button onclick="closeBookQuiz()" class="w-full bg-emerald-700 text-white py-4 rounded-xl font-bold shadow-lg">Done</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Shopping Cart Modal -->
+    <div id="cart-sidebar" class="hidden fixed inset-0 z-50 overflow-hidden">
+        <div class="absolute inset-0 bg-stone-900/60 backdrop-blur-sm" onclick="closeCart()"></div>
+        <div class="absolute inset-y-0 right-0 max-w-full flex">
+            <div class="w-screen max-w-md bg-white dark:bg-stone-950 flex flex-col shadow-2xl">
+                <div class="p-6 flex items-center justify-between border-b dark:border-stone-800">
+                    <h2 class="text-xl font-bold dark:text-white flex items-center gap-2"><i data-lucide="shopping-bag" class="text-emerald-700"></i> Your Bag</h2>
+                    <button onclick="closeCart()" class="dark:text-white p-2 hover:bg-stone-100 transition-colors"><i data-lucide="x"></i></button>
+                </div>
+                <div id="cart-items" class="flex-1 overflow-y-auto p-6"></div>
+                <div id="cart-footer" class="hidden p-6 border-t dark:border-stone-800 bg-stone-50 dark:bg-stone-900">
+                    <div class="flex justify-between font-black text-2xl mb-6 dark:text-white"><span>Total</span><span id="cart-total">$0</span></div>
+                    <button class="w-full py-4 bg-emerald-700 text-white rounded-2xl font-bold shadow-xl">Complete Order</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const apiKey = "AIzaSyAiVBH9nmdwdWuPKPET9JHydElklE_tR7s"; 
+        const MODEL_ID = "gemini-2.5-flash-preview-09-2025";
+
+        const BOOKS = [
+            { 
+                id: 1, title: "The Midnight Library", author: "Matt Haig", price: 18.99, genre: "Fiction", mood: "relaxed", rating: 4.8, 
+                cover: "https://images.unsplash.com/photo-1544947950-fa07a98d237f?auto=format&fit=crop&q=80&w=400", 
+                summary: "Between life and death there is a library. Every book provides a chance to try another life you could have lived.", 
+                actions: ["Forgive one major regret.", "Identify a 'silver lining' in a struggle."],
+                quiz: [
+                    { q: "What is Nora Seed's primary feeling at the start?", opts: ["Joy", "Regret", "Anger", "Excitement"], correct: 1 },
+                    { q: "Who is the librarian Nora meets?", opts: ["Mrs. Elm", "Mr. Oak", "Mrs. Rose", "Mr. Birch"], correct: 0 },
+                    { q: "Where is the library located?", opts: ["London", "Between Life and Death", "Mars", "Nora's House"], correct: 1 },
+                    { q: "What happens when Nora visits a life she dislikes?", opts: ["She stays", "She returns to the library", "She dies", "She resets"], correct: 1 },
+                    { q: "What is Nora's cat's name?", opts: ["Voltaire", "Plato", "Aristotle", "Socrates"], correct: 0 }
+                ]
+            },
+            { 
+                id: 2, title: "Atomic Habits", author: "James Clear", price: 24.50, genre: "Self-Help", mood: "motivated", rating: 4.9, 
+                cover: "https://images.unsplash.com/photo-1589829085413-56de8ae18c73?auto=format&fit=crop&q=80&w=400", 
+                summary: "Break bad habits and build good ones by making tiny 1% changes every day.", 
+                actions: ["Stack a new habit onto a morning routine.", "Remove one digital distraction trigger."],
+                quiz: [
+                    { q: "What is the 1% improvement rule?", opts: ["Compounding Interest", "Compound Habits", "Linear Growth", "Habit Stacking"], correct: 1 },
+                    { q: "What is the 2-minute rule?", opts: ["Work for 2 mins", "Start habit in <2 mins", "Break for 2 mins", "Wait 2 mins"], correct: 1 },
+                    { q: "Which is the first law?", opts: ["Satisfying", "Attractive", "Easy", "Obvious"], correct: 3 },
+                    { q: "What are systems better than?", opts: ["Goals", "Dreams", "People", "Books"], correct: 0 },
+                    { q: "Where do habits reside in the brain?", opts: ["Basal Ganglia", "Cortex", "Spine", "Heart"], correct: 0 }
+                ]
+            },
+            { 
+                id: 3, title: "Project Hail Mary", author: "Andy Weir", price: 22.00, genre: "Sci-Fi", mood: "curious", rating: 4.7, 
+                cover: "https://images.unsplash.com/photo-1614544048536-0d28caf77f41?auto=format&fit=crop&q=80&w=400", 
+                summary: "A lone survivor astronaut uses science to save Earth from a solar threat.", 
+                actions: ["Solve a logic puzzle today.", "Read about astrobiology basics."],
+                quiz: [
+                    { q: "What is the protagonist's name?", opts: ["Mark Watney", "Ryland Grace", "John Carter", "Dr. Strangelove"], correct: 1 },
+                    { q: "What is Rocky?", opts: ["A robot", "An alien", "A dog", "A ghost"], correct: 1 },
+                    { q: "What eats the sun's energy?", opts: ["Astrophage", "Solar Flare", "Black Hole", "Dust"], correct: 0 },
+                    { q: "Where does Rocky come from?", opts: ["Mars", "Erid", "Earth", "Alpha Centauri"], correct: 1 },
+                    { q: "What was Grace's original job?", opts: ["Astronaut", "Science Teacher", "Farmer", "Engineer"], correct: 1 }
+                ]
+            }
+        ];
+
+        const MOODS = [
+            { id: 'relaxed', icon: 'coffee', label: 'Relaxed', color: 'bg-emerald-100 text-emerald-700' },
+            { id: 'stressed', icon: 'frown', label: 'Stressed', color: 'bg-indigo-100 text-indigo-700' },
+            { id: 'motivated', icon: 'zap', label: 'Motivated', color: 'bg-orange-100 text-orange-700' },
+            { id: 'curious', icon: 'brain-circuit', label: 'Curious', color: 'bg-purple-100 text-purple-700' },
+        ];
+
+        let state = {
+            cart: [],
+            readingMode: 'light', 
+            streak: 2,
+            activeMood: null,
+            personality: null,
+            activeBook: null,
+            audio: null,
+            isPlaying: false,
+            isAuthenticating: false
+        };
+
+        window.onload = () => {
+            renderMoodFilters();
+            document.getElementById('chat-form').addEventListener('submit', handleChatSubmit);
+            document.getElementById('search-input').addEventListener('input', (e) => renderBooks(e.target.value.toLowerCase()));
+            lucide.createIcons();
+        };
+
+        function guestSignIn() {
+            const btn = document.getElementById('enter-btn');
+            btn.innerText = "Opening Doors...";
+            setTimeout(() => {
+                document.getElementById('login-screen').classList.add('hidden');
+                const appEl = document.getElementById('app');
+                appEl.classList.remove('hidden');
+                setTimeout(() => appEl.classList.remove('opacity-0'), 50);
+                updateUI();
+                lucide.createIcons();
+            }, 800);
+        }
+
+        // --- Focus Music ---
+        function toggleFocusMusic() {
+            const btnText = document.getElementById('music-text');
+            const btnIcon = document.getElementById('music-icon');
+            const indicator = document.getElementById('music-indicator');
+            if (state.isPlaying) {
+                if (state.audio) state.audio.pause();
+                state.isPlaying = false;
+                if (btnText) btnText.innerText = "Play Focus Tune";
+                if (btnIcon) btnIcon.setAttribute('data-lucide', 'play');
+                if (indicator) indicator.classList.add('hidden');
+            } else {
+                if (!state.audio) {
+                    state.audio = new Audio("https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3");
+                    state.audio.loop = true; state.audio.volume = 0.3;
+                }
+                state.audio.play().then(() => {
+                    state.isPlaying = true;
+                    if (btnText) btnText.innerText = "Stop Focus Tune";
+                    if (btnIcon) btnIcon.setAttribute('data-lucide', 'square');
+                    if (indicator) indicator.classList.remove('hidden');
+                    lucide.createIcons();
+                }).catch(() => { if (btnText) btnText.innerText = "Audio Error"; });
+            }
+            lucide.createIcons();
+        }
+
+        // --- AI Chat Smart Fallback ---
+        async function handleChatSubmit(e) {
+            e.preventDefault();
+            const input = document.getElementById('chat-input');
+            const msg = input.value.trim();
+            if (!msg || !state.activeBook) return;
+
+            const container = document.getElementById('chat-messages');
+            container.insertAdjacentHTML('beforeend', `<div class="self-end bg-stone-900 text-white p-3 rounded-2xl border border-stone-800 text-xs ml-auto max-w-[80%] shadow-sm">${msg}</div>`);
+            input.value = '';
+            
+            const loadingId = "ai-loading-" + Date.now();
+            container.insertAdjacentHTML('beforeend', `<div id="${loadingId}" class="self-start chat-bubble-ai p-3 rounded-2xl text-xs max-w-[80%] italic opacity-50 border dark:border-stone-800">Transcribing author's insight...</div>`);
+            container.scrollTop = container.scrollHeight;
+
+            const msgLow = msg.toLowerCase();
+            if (msgLow.includes('author') || msgLow.includes('who wrote')) {
+                provideResponse(container, loadingId, `The author of "${state.activeBook.title}" is ${state.activeBook.author}.`);
+                return;
+            }
+            if (msgLow.includes('plot') || msgLow.includes('summary') || msgLow.includes('about')) {
+                provideResponse(container, loadingId, `Here is a brief insight into "${state.activeBook.title}": ${state.activeBook.summary}`);
+                return;
+            }
+
+            try {
+                const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL_ID}:generateContent?key=${apiKey}`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        contents: [{ parts: [{ text: `You are the essence of "${state.activeBook.title}" by ${state.activeBook.author}. Respond in a wise, first-person narrative tone. User asks: ${msg}` }] }]
+                    })
+                });
+                
+                const data = await response.json();
+                const aiResponse = data.candidates?.[0]?.content?.parts?.[0]?.text;
+                provideResponse(container, loadingId, aiResponse || "My chapters are a bit foggy. Ask me about my author or plot!");
+            } catch (err) {
+                provideResponse(container, loadingId, "I can't connect to the author's mind right now. But I know my plot: " + state.activeBook.summary);
+            }
+        }
+
+        function provideResponse(container, loadingId, text) {
+            const loadingEl = document.getElementById(loadingId);
+            if (loadingEl) loadingEl.remove();
+            container.insertAdjacentHTML('beforeend', `<div class="self-start chat-bubble-ai p-4 rounded-2xl text-xs max-w-[85%] dark:text-white shadow-sm border dark:border-stone-700 leading-relaxed font-serif">${text}</div>`);
+            container.scrollTop = container.scrollHeight;
+        }
+
+        // --- Core UI Logic ---
+        function setPersonality(type, icon) {
+            state.personality = type;
+            const banner = document.getElementById('personality-banner');
+            const badge = document.getElementById('user-profile-badge');
+            if (banner) banner.classList.add('hidden');
+            if (badge) badge.classList.remove('hidden');
+            const nameEl = document.getElementById('profile-name');
+            if (nameEl) nameEl.innerText = `Reader: The ${type}`;
+            closeQuiz();
+            updateUI();
+        }
+
+        function handlePurchase(type) {
+            const book = state.activeBook;
+            if (!book) return;
+            alert(type === 'online' ? `${book.title} added to bag for delivery!` : `Reserved ${book.title} for local pickup.`);
+            if(type === 'online') addToCart(book.id);
+            closeSmartView();
+        }
+
+        function renderBooks(query = "") {
+            const grid = document.getElementById('book-grid');
+            if (!grid) return;
+            const filtered = BOOKS.filter(b => (!state.activeMood || b.mood === state.activeMood) && (b.title.toLowerCase().includes(query) || b.author.toLowerCase().includes(query)));
+            grid.innerHTML = filtered.map(b => `
+                <div class="group bg-white dark:bg-stone-900 rounded-3xl p-5 border border-stone-100 dark:border-stone-800 shadow-sm hover:shadow-xl transition-all">
+                    <div class="relative aspect-[3/4] rounded-2xl overflow-hidden mb-5">
+                        <img src="${b.cover}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700">
+                        <div class="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col justify-end p-4 gap-2">
+                            <button onclick="startBookQuiz(${b.id})" class="w-full bg-white text-emerald-900 py-3 rounded-xl font-bold text-xs shadow-lg font-serif">Knowledge Quiz</button>
+                            <button onclick="openSmartView(${b.id})" class="w-full bg-emerald-600 text-white py-3 rounded-xl font-bold text-xs shadow-lg font-serif">Chat & Insight</button>
+                        </div>
+                    </div>
+                    <span class="text-[9px] font-black uppercase text-emerald-600 tracking-tighter">${b.genre}</span>
+                    <h3 class="font-bold text-base leading-tight dark:text-white truncate mt-1">${b.title}</h3>
+                    <div class="flex justify-between items-center mt-4">
+                        <span class="text-xl font-black dark:text-white">$${b.price}</span>
+                        <button onclick="addToCart(${b.id})" class="p-2 bg-stone-100 dark:bg-stone-800 rounded-full hover:bg-emerald-600 hover:text-white transition-all"><i data-lucide="plus" class="w-5 h-5"></i></button>
+                    </div>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        function openSmartView(id) {
+            const b = BOOKS.find(x => x.id === id);
+            state.activeBook = b;
+            document.getElementById('modal-cover').src = b.cover;
+            document.getElementById('modal-title').innerText = b.title;
+            document.getElementById('modal-author').innerText = b.author;
+            document.getElementById('modal-summary').innerText = b.summary;
+            document.getElementById('modal-actions').innerHTML = b.actions.map(a => `<li class="text-xs bg-stone-100 dark:bg-stone-800 p-3 rounded-xl dark:text-white font-medium flex gap-2 font-serif italic"><i data-lucide="check" class="text-emerald-600 w-4 h-4"></i> ${a}</li>`).join('');
+            document.getElementById('chat-messages').innerHTML = `<div class="self-start chat-bubble-ai p-4 rounded-2xl text-xs max-w-[85%] dark:text-white border dark:border-stone-700 font-serif leading-relaxed italic">Greetings. I am the voice of <b>${b.title}</b>. Ask me anything, or explore my author's name and plot.</div>`;
+            document.getElementById('smart-view-modal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function startBookQuiz(id) {
+            const b = BOOKS.find(x => x.id === id); state.activeBook = b;
+            const modal = document.getElementById('book-quiz-modal');
+            const resDiv = document.getElementById('quiz-result');
+            const content = document.getElementById('quiz-content');
+            modal.classList.remove('hidden'); content.classList.remove('hidden'); resDiv.classList.add('hidden');
+            let step = 0;
+            const renderStep = () => {
+                const q = b.quiz[step];
+                document.getElementById('quiz-step').innerText = `${step + 1} / 5`;
+                document.getElementById('quiz-question').innerText = q.q;
+                document.getElementById('quiz-options').innerHTML = q.opts.map((opt, i) => `
+                    <button onclick="quizNext(${i === q.correct})" class="p-4 border border-stone-200 dark:border-stone-800 rounded-2xl text-left hover:bg-emerald-50 dark:hover:bg-emerald-900/40 dark:text-white font-medium transition-all">${opt}</button>
+                `).join('');
+            };
+            window.quizNext = () => { if (step < 4) { step++; renderStep(); } else { content.classList.add('hidden'); resDiv.classList.remove('hidden'); state.streak++; updateUI(); } };
+            renderStep();
+        }
+
+        function addToCart(id) { const b = BOOKS.find(x => x.id === id); const ex = state.cart.find(x => x.id === id); if (ex) ex.qty++; else state.cart.push({...b, qty: 1}); updateUI(); }
+        function renderCart() {
+            const container = document.getElementById('cart-items');
+            const countEl = document.getElementById('cart-count');
+            const footerEl = document.getElementById('cart-footer');
+            if (!container) return;
+            if (!state.cart.length) { 
+                container.innerHTML = `<p class="text-center opacity-30 mt-20 dark:text-white">Bag is empty.</p>`; 
+                if (footerEl) footerEl.classList.add('hidden'); 
+                if (countEl) countEl.classList.add('hidden'); 
+                return; 
+            }
+            if (countEl) { countEl.innerText = state.cart.reduce((s, i) => s + i.qty, 0); countEl.classList.remove('hidden'); }
+            container.innerHTML = state.cart.map(i => `<div class="flex gap-4 mb-4"><img src="${i.cover}" class="w-12 h-16 object-cover rounded-lg shadow"><div class="flex-1 text-sm dark:text-white font-bold">${i.title}<br><span class="opacity-50 font-normal font-sans">$${i.price} x ${i.qty}</span></div></div>`).join('');
+            if (footerEl) { document.getElementById('cart-total').innerText = `$${state.cart.reduce((s, i) => s + (i.price * i.qty), 0).toFixed(2)}`; footerEl.classList.remove('hidden'); }
+        }
+
+        function renderMoodFilters() {
+            const container = document.getElementById('mood-filters');
+            if (!container) return;
+            container.innerHTML = MOODS.map(m => `<button onclick="toggleMood('${m.id}')" id="mood-${m.id}" class="p-5 bg-white dark:bg-stone-900 rounded-2xl border border-stone-100 dark:border-stone-800 flex flex-col items-center gap-3 transition-all hover:border-emerald-200 shadow-sm"><div class="p-3 rounded-full ${m.color}"><i data-lucide="${m.icon}" class="w-5 h-5"></i></div><span class="text-xs font-bold dark:text-white">${m.label}</span></button>`).join('');
+            lucide.createIcons();
+        }
+
+        function toggleMood(id) { 
+            state.activeMood = (state.activeMood === id) ? null : id; 
+            MOODS.forEach(m => { const el = document.getElementById(`mood-${m.id}`); if (el) el.classList.toggle('border-emerald-600', state.activeMood === m.id); });
+            renderBooks(); 
+        }
+
+        function cycleReadingMode() { 
+            const root = document.getElementById('body-root'); 
+            const icon = document.getElementById('theme-icon'); 
+            if (state.readingMode === 'light') { state.readingMode = 'dark'; document.documentElement.classList.add('dark'); icon.setAttribute('data-lucide', 'sun'); } 
+            else if (state.readingMode === 'dark') { state.readingMode = 'sepia'; document.documentElement.classList.remove('dark'); root.classList.add('mode-sepia'); icon.setAttribute('data-lucide', 'book-open'); } 
+            else { state.readingMode = 'light'; root.classList.remove('mode-sepia'); icon.setAttribute('data-lucide', 'moon'); } 
+            lucide.createIcons(); 
+        }
+
+        window.openProfileModal = () => document.getElementById('profile-modal').classList.remove('hidden');
+        window.closeProfileModal = () => document.getElementById('profile-modal').classList.add('hidden');
+        window.openQuiz = () => document.getElementById('quiz-modal').classList.remove('hidden');
+        window.closeQuiz = () => document.getElementById('quiz-modal').classList.add('hidden');
+        window.closeSmartView = () => document.getElementById('smart-view-modal').classList.add('hidden');
+        window.openCart = () => document.getElementById('cart-sidebar').classList.remove('hidden');
+        window.closeCart = () => document.getElementById('cart-sidebar').classList.add('hidden');
+        window.closeBookQuiz = () => document.getElementById('book-quiz-modal').classList.add('hidden');
+        
+        function updateUI() { 
+            renderBooks(); renderCart(); 
+            const streakEl = document.getElementById('streak-display');
+            const modalStreak = document.getElementById('modal-streak-count');
+            if (streakEl) streakEl.innerText = `${state.streak} Day Streak`; 
+            if (modalStreak) modalStreak.innerText = `${state.streak} Days`;
+        }
+    </script>
+</body>
+</html>
